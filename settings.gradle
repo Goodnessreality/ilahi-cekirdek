@@ -1,0 +1,15 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven {
+            name = 'MinecraftForge'
+            url = 'https://minecraftforge.net'
+        }
+        maven {
+            name = 'SpongePowered'
+            url = 'https://spongepowered.org'
+        }
+    }
+}
+
+rootProject.name = 'ilahi-cekirdek'
