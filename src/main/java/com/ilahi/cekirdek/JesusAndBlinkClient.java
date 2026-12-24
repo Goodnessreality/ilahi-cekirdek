@@ -17,16 +17,26 @@ import net.minecraftforge.fml.common.Mod;
 public class JesusAndBlinkClient {
 
     public static boolean jesusWalkEnabled = true;
-    public static boolean rightClickBlinkEnabled = false;
-    private static int blinkCooldown = 0;
+    public static int rightClickAction = 0; // 0: kapalı, 1: ışınlanma, 2: nur, 3: firtina
+    private static int clickCooldown = 0;
 
     @SubscribeEvent
     public static void onChatReceived(ClientChatReceivedEvent event) {
         String msg = event.getMessage().getString();
         if (msg.contains("Su/Lav Yürüme AÇILDI")) jesusWalkEnabled = true;
         else if (msg.contains("Su/Lav Yürüme KAPATILDI")) jesusWalkEnabled = false;
-        else if (msg.contains("Sağ Tık Işınlanma AÇILDI")) rightClickBlinkEnabled = true;
-        else if (msg.contains("Sağ Tık Işınlanma KAPATILDI") || msg.contains("Silme AÇILDI")) rightClickBlinkEnabled = false;
+        else if (msg.contains("Sağ Tık Işınlanma AÇILDI")) rightClickAction = 1;
+        else if (msg.contains("Nur Işığı (Sağ Tık) AÇILDI")) rightClickAction = 2;
+        else if (msg.contains("Gök Fırtınası") && msg.contains("AÇILDI")) rightClickAction = 3;
+        else if (msg.contains("KAPATILDI") || msg.contains("Silme AÇILDI")) rightClickAction = 0;
+    }
+
+    private static void triggerRightClickCommand(LocalPlayer p) {
+        clickCooldown = 10;
+        p.swing(InteractionHand.MAIN_HAND);
+        if (rightClickAction == 1) p.connection.sendCommand("is");
+        else if (rightClickAction == 2) p.connection.sendCommand("nur vur");
+        else if (rightClickAction == 3) p.connection.sendCommand("firtina vur");
     }
 
     @SubscribeEvent
@@ -37,12 +47,10 @@ public class JesusAndBlinkClient {
         if (p == null || mc.level == null) return;
         if (!p.getUUID().toString().equals(IlahiCekirdekMod.GOD_UUID)) return;
 
-        if (blinkCooldown > 0) blinkCooldown--;
+        if (clickCooldown > 0) clickCooldown--;
 
-        if (rightClickBlinkEnabled && blinkCooldown == 0 && mc.screen == null && mc.options.keyUse.isDown() && p.getMainHandItem().isEmpty()) {
-            blinkCooldown = 10;
-            p.swing(InteractionHand.MAIN_HAND);
-            p.connection.sendCommand("is");
+        if (rightClickAction > 0 && clickCooldown == 0 && mc.screen == null && mc.options.keyUse.isDown() && p.getMainHandItem().isEmpty()) {
+            triggerRightClickCommand(p);
         }
 
         if (jesusWalkEnabled && !p.isShiftKeyDown()) {
@@ -57,9 +65,7 @@ public class JesusAndBlinkClient {
                 p.setOnGround(true);
             } else if (!belowFluid.isEmpty()) {
                 Vec3 m = p.getDeltaMovement();
-                if (m.y < 0) {
-                    p.setDeltaMovement(m.x, 0.0, m.z);
-                }
+                if (m.y < 0) p.setDeltaMovement(m.x, 0.0, m.z);
                 p.setPos(p.getX(), belowPos.getY() + 1.0, p.getZ());
                 p.setOnGround(true);
                 p.fallDistance = 0;
@@ -69,13 +75,11 @@ public class JesusAndBlinkClient {
 
     @SubscribeEvent
     public static void onRightClickEmpty(PlayerInteractEvent.RightClickEmpty event) {
-        if (!rightClickBlinkEnabled || blinkCooldown > 0) return;
+        if (rightClickAction == 0 || clickCooldown > 0) return;
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         if (!event.getEntity().getUUID().toString().equals(IlahiCekirdekMod.GOD_UUID)) return;
         if (event.getEntity().getMainHandItem().isEmpty()) {
-            blinkCooldown = 10;
-            event.getEntity().swing(InteractionHand.MAIN_HAND);
-            Minecraft.getInstance().player.connection.sendCommand("is");
+            triggerRightClickCommand(Minecraft.getInstance().player);
         }
     }
 }
